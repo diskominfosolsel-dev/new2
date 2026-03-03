@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>INTELIJEN UPDATE • IPOLEKSOSBUDHANKAM</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- jsPDF dan html2canvas untuk ekspor PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0b1120;
+            --surface: #1a2538;
+            --surface-light: #253248;
+            --border: #2e3b4e;
+            --primary: #e11d48;
+            --primary-light: #f43f5e;
+            --primary-glow: rgba(225, 29, 72, 0.3);
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            padding-bottom: 80px;
+            line-height: 1.6;
+        }
+
+        /* Glass header */
+        .app-header {
+            background: rgba(26, 37, 56, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 2px solid var(--primary);
+            padding: 16px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .logo {
+            font-weight: 800;
+            font-size: 1.6rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff, var(--primary-light));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .update-info {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .timer-badge {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--primary);
+            border-radius: 40px;
+            padding: 8px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .refresh-btn, .export-btn {
+            background: transparent;
+            border: 1px solid var(--text-muted);
+            color: var(--text-muted);
+            border-radius: 40px;
+            padding: 8px 14px;
+            transition: 0.2s;
+            margin-left: 8px;
+        }
+
+        .refresh-btn:hover, .export-btn:hover {
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .export-btn i {
+            margin-right: 4px;
+        }
+
+        /* Tab navigation */
+        .tab-container {
+            display: flex;
+            gap: 8px;
+            padding: 20px 16px 16px;
+        }
+
+        .tab-item {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 60px;
+            padding: 12px 4px;
+            text-align: center;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .tab-item i {
+            font-size: 1.4rem;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .tab-item.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 8px 16px rgba(225, 29, 72, 0.4);
+        }
+
+        /* Panels */
+        .panel {
+            display: none;
+            padding: 0 16px 20px;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        /* Cards */
+        .analysis-card {
+            background: var(--surface);
+            border-radius: 28px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            transition: transform 0.2s;
+        }
+
+        .analysis-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .kategori-badge {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .viral-badge {
+            background: var(--warning);
+            color: black;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .timestamp {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .fakta {
+            background: rgba(16, 185, 129, 0.05);
+            border-left: 4px solid var(--success);
+            padding: 16px;
+            border-radius: 16px;
+            margin: 16px 0;
+            white-space: pre-line;
+            font-size: 0.9rem;
+        }
+
+        .analisa {
+            background: rgba(59, 130, 246, 0.05);
+            border-left: 4px solid var(--info);
+            padding: 16px;
+            border-radius: 16px;
+            margin: 16px 0;
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        .sources-section {
+            margin-top: 20px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .source-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            margin: 0 6px 6px 0;
+            transition: 0.2s;
+        }
+
+        .source-chip:hover {
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .source-chip i {
+            font-size: 0.9rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-wa {
+            flex: 1;
+            background: #25D366;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 60px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* Bottom navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(26, 37, 56, 0.9);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border);
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-around;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            text-decoration: none;
+            flex: 1;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .nav-item i {
+            font-size: 1.5rem;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+        }
+
+        /* Toast */
+        .toast-message {
+            position: fixed;
+            bottom: 90px;
+            left: 20px;
+            right: 20px;
+            background: var(--surface-light);
+            color: white;
+            padding: 16px;
+            border-radius: 60px;
+            text-align: center;
+            border-left: 4px solid var(--success);
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="app-header d-flex justify-content-between align-items-center">
+        <div>
+            <div class="logo"><i class="bi bi-shield-shaded me-2" style="color: var(--primary);"></i>INTELIJEN UPDATE</div>
+            <div class="update-info">
+                <i class="bi bi-calendar3"></i> {{ last_update.strftime('%d %b %Y %H:%M') if last_update else '' }} WIB
+                <i class="bi bi-dot"></i>
+                <i class="bi bi-arrow-repeat"></i> Cache 3 jam
+            </div>
+        </div>
+        <div class="d-flex align-items-center">
+            <span id="timer" class="timer-badge">03:00</span>
+            <button class="refresh-btn" onclick="refreshData()" title="Refresh data"><i class="bi bi-arrow-clockwise"></i></button>
+            <button class="export-btn" onclick="exportToPDF()" title="Ekspor ke PDF"><i class="bi bi-file-pdf"></i> PDF</button>
+        </div>
+    </div>
+
+    <!-- Tab navigation -->
+    <div class="tab-container">
+        <div class="tab-item active" data-tab="domestic">
+            <i class="bi bi-house-door"></i>Nasional
+        </div>
+        <div class="tab-item" data-tab="international">
+            <i class="bi bi-globe"></i>Global
+        </div>
+        <div class="tab-item" data-tab="viral">
+            <i class="bi bi-fire"></i>Viral
+        </div>
+    </div>
+
+    <!-- Panel Dalam Negeri -->
+    <div id="domestic-panel" class="panel active">
+        {% if data.DALAM_NEGERI and data.DALAM_NEGERI.kategori %}
+            {% for cat, detail in data.DALAM_NEGERI.kategori.items() %}
+            <div class="analysis-card">
+                <div class="card-header">
+                    <span class="kategori-badge"><i class="bi bi-tag"></i> {{ cat }}</span>
+                    <span class="timestamp"><i class="bi bi-clock-history"></i> {{ data.DALAM_NEGERI.metadata.analysis_time[:10] }}</span>
+                </div>
+                {% if detail.fakta %}
+                <div class="fakta">{{ detail.fakta|replace('\n', '<br>')|safe }}</div>
+                {% endif %}
+                {% if detail.analisa %}
+                <div class="analisa">{{ detail.analisa }}</div>
+                {% endif %}
+                <div class="sources-section">
+                    <small class="text-muted d-block mb-2"><i class="bi bi-newspaper"></i> Sumber:</small>
+                    <div>
+                        {% for src in data.DALAM_NEGERI.metadata.sources[:3] %}
+                        <a href="{{ src.link }}" target="_blank" class="source-chip">
+                            <i class="bi bi-link-45deg"></i> {{ src.media }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn-wa" onclick="shareToWA('DALAM_NEGERI','{{ cat }}')"><i class="bi bi-whatsapp"></i> Bagikan</button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center p-5 text-muted">Belum ada data</div>
+        {% endif %}
+    </div>
+
+    <!-- Panel Luar Negeri -->
+    <div id="international-panel" class="panel">
+        {% if data.LUAR_NEGERI and data.LUAR_NEGERI.kategori %}
+            {% for cat, detail in data.LUAR_NEGERI.kategori.items() %}
+            <div class="analysis-card">
+                <div class="card-header">
+                    <span class="kategori-badge"><i class="bi bi-tag"></i> {{ cat }}</span>
+                    <span class="timestamp"><i class="bi bi-clock-history"></i> {{ data.LUAR_NEGERI.metadata.analysis_time[:10] }}</span>
+                </div>
+                {% if detail.fakta %}
+                <div class="fakta">{{ detail.fakta|replace('\n', '<br>')|safe }}</div>
+                {% endif %}
+                {% if detail.analisa %}
+                <div class="analisa">{{ detail.analisa }}</div>
+                {% endif %}
+                <div class="sources-section">
+                    <small class="text-muted d-block mb-2"><i class="bi bi-newspaper"></i> Sumber:</small>
+                    <div>
+                        {% for src in data.LUAR_NEGERI.metadata.sources[:3] %}
+                        <a href="{{ src.link }}" target="_blank" class="source-chip">
+                            <i class="bi bi-link-45deg"></i> {{ src.media }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn-wa" onclick="shareToWA('LUAR_NEGERI','{{ cat }}')"><i class="bi bi-whatsapp"></i> Bagikan</button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center p-5 text-muted">Belum ada data</div>
+        {% endif %}
+    </div>
+
+    <!-- Panel Media Sosial -->
+    <div id="viral-panel" class="panel">
+        {% if data.MEDIA_SOSIAL and data.MEDIA_SOSIAL.kategori %}
+            {% for cat, detail in data.MEDIA_SOSIAL.kategori.items() %}
+            <div class="analysis-card">
+                <div class="card-header">
+                    <span class="kategori-badge"><i class="bi bi-tag"></i> {{ cat }}</span>
+                    <span class="viral-badge"><i class="bi bi-fire"></i> VIRAL</span>
+                </div>
+                <div class="timestamp mb-2"><i class="bi bi-clock-history"></i> {{ data.MEDIA_SOSIAL.metadata.analysis_time[:10] }}</div>
+                {% if detail.fakta %}
+                <div class="fakta">{{ detail.fakta|replace('\n', '<br>')|safe }}</div>
+                {% endif %}
+                {% if detail.analisa %}
+                <div class="analisa">{{ detail.analisa }}</div>
+                {% endif %}
+                <div class="sources-section">
+                    <small class="text-muted d-block mb-2"><i class="bi bi-hashtag"></i> Platform:</small>
+                    <div>
+                        {% for src in data.MEDIA_SOSIAL.metadata.sources[:3] %}
+                        <a href="{{ src.link }}" target="_blank" class="source-chip">
+                            <i class="bi bi-{{ src.media|lower }}"></i> {{ src.media }}
+                            {% if src.viral_score and src.viral_score > 70 %} 🔥{{ src.viral_score }}%{% endif %}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn-wa" onclick="shareToWA('MEDIA_SOSIAL','{{ cat }}')"><i class="bi bi-whatsapp"></i> Bagikan</button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center p-5 text-muted">Belum ada data viral</div>
+        {% endif %}
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <div class="nav-item active" data-tab="domestic">
+            <i class="bi bi-house-door"></i>Nasional
+        </div>
+        <div class="nav-item" data-tab="international">
+            <i class="bi bi-globe"></i>Global
+        </div>
+        <div class="nav-item" data-tab="viral">
+            <i class="bi bi-fire"></i>Viral
+        </div>
+        <div class="nav-item" onclick="refreshData()">
+            <i class="bi bi-arrow-clockwise"></i>Refresh
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast-message">
+        <i class="bi bi-check-circle-fill text-success me-2"></i>
+        <span id="toast-text">Link disalin!</span>
+    </div>
+
+    <script>
+        // Variabel dari Flask
+        let timeLeft = {remaining_seconds};
+
+        // Timer update setiap detik
+        function updateTimer() {
+            const timer = document.getElementById('timer');
+            const hours = Math.floor(timeLeft / 3600);
+            const minutes = Math.floor((timeLeft % 3600) / 60);
+            timer.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            if (timeLeft <= 0) {
+                location.reload();
+            }
+            timeLeft--;
+        }
+        setInterval(updateTimer, 1000);
+
+        // Fungsi untuk switch tab (dari klik tab atas atau bottom nav)
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-item').forEach(el => {
+                if (el.dataset.tab === tabId) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+            document.querySelectorAll('.bottom-nav .nav-item').forEach(el => {
+                if (el.dataset.tab === tabId) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+            document.querySelectorAll('.panel').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.getElementById(tabId + '-panel').classList.add('active');
+        }
+
+        // Event listener untuk tab atas
+        document.querySelectorAll('.tab-item').forEach(el => {
+            el.addEventListener('click', function(e) {
+                e.preventDefault();
+                const tab = this.dataset.tab;
+                switchTab(tab);
+            });
+        });
+
+        // Event listener untuk bottom nav items (kecuali yang memiliki onclick langsung)
+        document.querySelectorAll('.bottom-nav .nav-item:not([onclick])').forEach(el => {
+            el.addEventListener('click', function(e) {
+                e.preventDefault();
+                const tab = this.dataset.tab;
+                switchTab(tab);
+            });
+        });
+
+        // Share ke WhatsApp
+        function shareToWA(section, kategori) {
+            fetch(`/share-wa?section=${section}&kategori=${kategori}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.link) {
+                        window.open(data.link, '_blank');
+                    } else {
+                        showToast('Gagal membuat link');
+                    }
+                })
+                .catch(() => showToast('Gagal membuat link'));
+        }
+
+        // Refresh data
+        function refreshData() {
+            showToast('Memperbarui data...');
+            fetch('/refresh')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'ok') {
+                        location.reload();
+                    }
+                })
+                .catch(() => showToast('Gagal refresh'));
+        }
+
+        // Ekspor ke PDF (menggunakan jsPDF dan html2canvas)
+        function exportToPDF() {
+            showToast('Menyiapkan PDF...');
+            
+            // Kita akan ekspor semua panel, meskipun tidak aktif. 
+            // Untuk merapikan PDF, kita buat container sementara yang berisi semua card dari ketiga panel.
+            const container = document.createElement('div');
+            container.style.padding = '20px';
+            container.style.backgroundColor = '#0b1120';
+            container.style.color = '#f1f5f9';
+            container.style.fontFamily = 'Inter, sans-serif';
+            
+            // Tambahkan header
+            const header = document.createElement('h2');
+            header.innerHTML = '📡 INTELIJEN UPDATE - LAPORAN IPOLEKSOSBUDHANKAM';
+            header.style.color = '#e11d48';
+            header.style.borderBottom = '2px solid #e11d48';
+            header.style.paddingBottom = '10px';
+            container.appendChild(header);
+            
+            // Tanggal
+            const dateInfo = document.createElement('p');
+            dateInfo.innerHTML = `Tanggal: ${new Date().toLocaleString('id-ID')}`;
+            dateInfo.style.color = '#94a3b8';
+            dateInfo.style.marginBottom = '20px';
+            container.appendChild(dateInfo);
+            
+            // Fungsi untuk menyalin card dari panel ke container
+            function copyCardsFromPanel(panelId, title) {
+                const panel = document.getElementById(panelId);
+                if (!panel) return;
+                
+                const sectionTitle = document.createElement('h3');
+                sectionTitle.innerHTML = title;
+                sectionTitle.style.color = '#f59e0b';
+                sectionTitle.style.marginTop = '20px';
+                sectionTitle.style.marginBottom = '10px';
+                container.appendChild(sectionTitle);
+                
+                const cards = panel.querySelectorAll('.analysis-card');
+                cards.forEach(card => {
+                    // Clone card dan semua gaya yang diperlukan
+                    const clone = card.cloneNode(true);
+                    // Hapus tombol aksi (btn-wa) agar PDF lebih bersih
+                    const actionDiv = clone.querySelector('.action-buttons');
+                    if (actionDiv) actionDiv.style.display = 'none';
+                    container.appendChild(clone);
+                });
+            }
+            
+            copyCardsFromPanel('domestic-panel', '🇮🇩 NASIONAL');
+            copyCardsFromPanel('international-panel', '🌍 GLOBAL');
+            copyCardsFromPanel('viral-panel', '🔥 VIRAL');
+            
+            // Render container ke canvas, lalu ke PDF
+            html2canvas(container, { scale: 2, backgroundColor: '#0b1120' }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'px',
+                    format: [canvas.width * 0.75, canvas.height * 0.75] // sesuaikan ukuran
+                });
+                
+                // Hitung dimensi agar muat di PDF
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.save('intelijen_update.pdf');
+                showToast('PDF berhasil diunduh');
+            }).catch(err => {
+                console.error(err);
+                showToast('Gagal membuat PDF');
+            });
+        }
+
+        // Toast notification
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2000);
+        }
+
+        // Pull to refresh (mobile)
+        let touchY = 0;
+        document.addEventListener('touchstart', e => {
+            touchY = e.touches[0].screenY;
+        }, { passive: true });
+        document.addEventListener('touchend', e => {
+            if (e.changedTouches[0].screenY > touchY + 100 && window.scrollY === 0) {
+                refreshData();
+            }
+        }, { passive: true });
+    </script>
+</body>
+</html>
